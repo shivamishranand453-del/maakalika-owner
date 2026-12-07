@@ -18,8 +18,8 @@ jobs:
       - name: Create project files
         run: |
           mkdir -p www assets
-          curl -fsSL "$SITE_URL/icon-512.png" -o /tmp/i.png
-          (convert /tmp/i.png -resize 1024x1024 -background '#0a0604' -gravity center -extent 1024x1024 assets/icon.png || magick /tmp/i.png -resize 1024x1024 assets/icon.png)
+          curl -fsSL "$SITE_URL/icon-512.png" -o /tmp/i.png || echo "icon download skipped"
+          (sudo apt-get install -y imagemagick >/dev/null 2>&1 && convert /tmp/i.png -resize 1024x1024 -background '#0a0604' -gravity center -extent 1024x1024 assets/icon.png) || echo "icon skipped"
           echo '<!doctype html><meta charset="utf-8"><body style="background:#0a0604">' > www/index.html
           cat > package.json <<EOT
           {"name":"maakalika-owner","version":"1.0.0","private":true,
