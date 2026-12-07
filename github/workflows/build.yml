@@ -1,0 +1,52 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: https://splendid-travesseiro-fb9265.netlify.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Create project files
+        run: |
+          mkdir -p www assets
+          curl -fsSL "$SITE_URL/icon-512.png" -o /tmp/i.png
+          (convert /tmp/i.png -resize 1024x1024 -background '#0a0604' -gravity center -extent 1024x1024 assets/icon.png || magick /tmp/i.png -resize 1024x1024 assets/icon.png)
+          echo '<!doctype html><meta charset="utf-8"><body style="background:#0a0604">' > www/index.html
+          cat > package.json <<EOT
+          {"name":"maakalika-owner","version":"1.0.0","private":true,
+           "dependencies":{"@capacitor/core":"^6.2.0","@capacitor/android":"^6.2.0"},
+           "devDependencies":{"@capacitor/cli":"^6.2.0","@capacitor/assets":"^3.0.5"}}
+          EOT
+          cat > capacitor.config.json <<EOT
+          {"appId":"com.maakalika.owner","appName":"माँ कालिका ढाबा Owner","webDir":"www",
+           "backgroundColor":"#0a0604",
+           "server":{"url":"$SITE_URL","cleartext":false,
+            "allowNavigation":["splendid-travesseiro-fb9265.netlify.app","amethi-cafe-default-rtdb.asia-southeast1.firebasedatabase.app","identitytoolkit.googleapis.com","securetoken.googleapis.com","fonts.googleapis.com","fonts.gstatic.com"]},
+           "android":{"backgroundColor":"#0a0604"}}
+          EOT
+      - run: npm install
+      - run: npx cap add android
+      - name: Portrait and icons
+        run: |
+          sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          npx @capacitor/assets generate --android --iconBackgroundColor '#0a0604' --iconBackgroundColorDark '#0a0604' || true
+      - run: npx cap sync android
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maakalika-owner-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
